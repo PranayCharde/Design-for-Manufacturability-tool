@@ -515,9 +515,11 @@ export function LandingPage() {
               <div className="text-[11px]">3D CAD Manufacturing Cost Estimation & DFM Platform</div>
             </div>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-6">
             <Link to="/login" className="hover:text-white">Sign In</Link>
             <Link to="/register" className="hover:text-white">Register</Link>
+            <Link to="/terms" className="hover:text-white">Terms of Service</Link>
+            <Link to="/privacy" className="hover:text-white">CAD IP & Privacy</Link>
             <span className="font-tech">INR (₹) Catalog • Pure JS MERN + WASM</span>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AppShell } from '../../components/layout/AppShell';
 import { SkeletonCard, StatCard } from '../../components/common/UIPrimitives';
+import { AnalyticsBarChart } from '../../components/common/EngineeringCharts';
 import { api } from '../../services/api';
 import { formatInr } from '../../utils/formatters';
 import { BarChart3, IndianRupee } from 'lucide-react';
@@ -42,42 +43,40 @@ export function AdminAnalyticsPage() {
           <div className="grid md:grid-cols-3 gap-6">
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
               <h3 className="text-sm font-semibold mb-4">Quotations by Status</h3>
-              <div className="space-y-2.5 text-xs">
-                {(data.quotesByStatus || []).map((row) => (
-                  <div key={row._id} className="flex items-center justify-between">
-                    <span>{row._id}</span>
-                    <span className="font-tech font-semibold">
-                      {row.count} ({formatInr(row.valueInr)})
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <AnalyticsBarChart
+                items={(data.quotesByStatus || []).map((r) => ({
+                  label: r._id,
+                  value: r.count,
+                  amount: r.valueInr,
+                }))}
+                valueFormatter={(v, item) => `${v} (${formatInr(item.amount)})`}
+                barColor="#2563EB"
+              />
             </div>
 
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
               <h3 className="text-sm font-semibold mb-4">Demand by Process</h3>
-              <div className="space-y-2.5 text-xs">
-                {(data.quotesByProcess || []).map((row) => (
-                  <div key={row._id || 'unknown'} className="flex items-center justify-between">
-                    <span>{row._id || 'Unassigned'}</span>
-                    <span className="font-tech font-semibold">
-                      {row.count} ({formatInr(row.valueInr)})
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <AnalyticsBarChart
+                items={(data.quotesByProcess || []).map((r) => ({
+                  label: r._id || 'Unassigned',
+                  value: r.valueInr || 0,
+                  count: r.count,
+                }))}
+                valueFormatter={(v, item) => `${item.count} · ${formatInr(v)}`}
+                barColor="#10B981"
+              />
             </div>
 
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
               <h3 className="text-sm font-semibold mb-4">Uploaded CAD Formats</h3>
-              <div className="space-y-2.5 text-xs">
-                {(data.formatBreakdown || []).map((row) => (
-                  <div key={row._id} className="flex items-center justify-between">
-                    <span className="uppercase font-tech">{row._id}</span>
-                    <span className="font-tech font-semibold">{row.count} models</span>
-                  </div>
-                ))}
-              </div>
+              <AnalyticsBarChart
+                items={(data.formatBreakdown || []).map((r) => ({
+                  label: String(r._id || '').toUpperCase(),
+                  value: r.count,
+                }))}
+                valueFormatter={(v) => `${v} models`}
+                barColor="#F59E0B"
+              />
             </div>
           </div>
         </div>
@@ -85,4 +84,3 @@ export function AdminAnalyticsPage() {
     </AppShell>
   );
 }
-

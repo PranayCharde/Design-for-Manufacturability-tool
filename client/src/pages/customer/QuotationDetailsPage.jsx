@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { CheckCircle2, Download, MessageSquare, Send, XCircle } from 'lucide-react';
+import { CheckCircle2, Download, FileBox, MessageSquare, Send, XCircle } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { SkeletonCard, StatusBadge } from '../../components/common/UIPrimitives';
+import { CostStackedBar } from '../../components/common/EngineeringCharts';
 import { DFMReportView } from '../../components/dfm/DFMReportView';
 import { api } from '../../services/api';
 import { formatDate, formatInr, formatNumber } from '../../utils/formatters';
@@ -52,6 +53,20 @@ export function QuotationDetailsPage() {
     }
   };
 
+  const handleDownloadCad = async () => {
+    try {
+      const blob = await api.downloadBlob(`/cad/${quote.cadModelId._id}/file`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = quote.cadModelId.originalFilename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error('CAD Download Unavailable', err.message);
+    }
+  };
+
   const handleStatusChange = async (status) => {
     try {
       const res = await api.patch(`/quotes/${id}/status`, { status });
@@ -80,14 +95,26 @@ export function QuotationDetailsPage() {
       subtitle={quote ? `Immutable cost snapshot & DFM report for ${quote.cadModelId?.originalFilename}` : ''}
       actions={
         quote && (
-          <button
-            type="button"
-            onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white px-4 py-2 text-xs font-semibold"
-          >
-            <Download className="w-4 h-4" />
-            Download PDF Quote
-          </button>
+          <div className="flex items-center gap-2">
+            {quote.cadModelId?.storageKey && (
+              <button
+                type="button"
+                onClick={handleDownloadCad}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold hover:border-blue-500"
+              >
+                <FileBox className="w-4 h-4" />
+                Download CAD
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white px-4 py-2 text-xs font-semibold"
+            >
+              <Download className="w-4 h-4" />
+              Download PDF Quote
+            </button>
+          </div>
         )
       }
     >
@@ -118,7 +145,10 @@ export function QuotationDetailsPage() {
                   {formatInr(quote.totalPriceInr)}
                 </div>
                 <div className="text-xs font-tech text-slate-500">
-                  {formatInr(quote.unitPriceInr)} / pc × {quote.quantity} pcs
+                  {formatInr(quote.unitPriceInr)} / pc × {quote.quantity} pcs (excl. 18% GST)
+                </div>
+                <div className="text-[11px] font-tech text-slate-400">
+                  Incl. 18% GST: {formatInr((quote.totalPriceInr || 0) * 1.18)}
                 </div>
               </div>
 
@@ -147,10 +177,11 @@ export function QuotationDetailsPage() {
 
           <div className="grid lg:grid-cols-12 gap-6">
             {/* Snapshot Cost Breakdown */}
-            <div className="lg:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">
+            <div className="lg:col-span-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Locked Cost Breakdown Snapshot
               </h2>
+              <CostStackedBar breakdown={quote.pricingSnapshot?.breakdown || {}} />
               <dl className="space-y-2 text-xs">
                 {Object.entries(quote.pricingSnapshot?.breakdown || {}).map(([k, v]) => (
                   <div key={k} className="flex items-center justify-between py-1 border-b border-slate-100 dark:border-slate-800">

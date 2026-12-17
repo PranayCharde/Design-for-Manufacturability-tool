@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Eye, FileText, Loader2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Box, Check, Download, Eye, FileText, Loader2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { EmptyState, SkeletonCard, StatusBadge } from '../../components/common/UIPrimitives';
+import { useCadProcessor } from '../../hooks/useCadProcessor';
 import { api } from '../../services/api';
 import { formatDate, formatInr, formatNumber } from '../../utils/formatters';
 import { QUOTATION_STATUSES } from '@shared/constants/dfmRules.js';
 import { toast } from '../../store/toastStore';
 
 export function ManufacturerRequestsPage() {
+  const navigate = useNavigate();
+  const { processFile, processing: openingViewer } = useCadProcessor();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
@@ -137,8 +140,56 @@ export function ManufacturerRequestsPage() {
                 </Link>
               </div>
 
-              <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3 text-xs space-y-1">
-                <div className="font-semibold">CAD Geometry Summary</div>
+              <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-3 text-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="font-semibold">CAD Geometry Summary</div>
+                  {selected.cadModelId?.storageKey && (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={openingViewer}
+                        onClick={async () => {
+                          try {
+                            const blob = await api.downloadBlob(`/cad/${selected.cadModelId._id}/file`);
+                            const file = new File([blob], selected.cadModelId.originalFilename);
+                            await processFile(file, {
+                              units: selected.cadModelId.units || 'mm',
+                              processCode: selected.processId?.code || 'cnc_milling',
+                              persistToServer: false,
+                            });
+                            navigate('/app/viewer');
+                          } catch (err) {
+                            toast.error('3D Inspection Failed', err.message);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded bg-blue-600 text-white px-2 py-1 text-[11px] font-medium"
+                      >
+                        <Box className="w-3 h-3" />
+                        {openingViewer ? 'Loading...' : '3D View'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const blob = await api.downloadBlob(`/cad/${selected.cadModelId._id}/file`);
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = selected.cadModelId.originalFilename;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          } catch (err) {
+                            toast.error('Download Failed', err.message);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-[11px] font-medium"
+                      >
+                        <Download className="w-3 h-3" />
+                        CAD
+                      </button>
+                    </div>
+                  )}
+                </div>
                 <div className="font-tech text-slate-600 dark:text-slate-300">
                   Dims: {formatNumber(selected.cadModelId?.geometrySummary?.dimensionsMm?.x, 1)} ×{' '}
                   {formatNumber(selected.cadModelId?.geometrySummary?.dimensionsMm?.y, 1)} ×{' '}

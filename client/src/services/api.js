@@ -2,13 +2,15 @@ const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
 
 async function request(path, options = {}) {
   const { body, headers = {}, rawResponse = false, ...rest } = options;
+  const isBinary = body instanceof ArrayBuffer || body instanceof Blob || body instanceof File || body instanceof Uint8Array;
+  const isFormData = body instanceof FormData;
   const config = {
     credentials: 'include',
     headers: {
-      ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+      ...(body && !isFormData && !isBinary ? { 'Content-Type': 'application/json' } : {}),
       ...headers,
     },
-    ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}),
+    ...(body ? { body: isFormData || isBinary ? body : JSON.stringify(body) } : {}),
     ...rest,
   };
 
@@ -39,5 +41,11 @@ export const api = {
     const res = await request(path, { method: 'GET', rawResponse: true });
     return res.blob();
   },
+  uploadRaw: (path, fileOrBuffer) =>
+    request(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: fileOrBuffer,
+    }),
 };
 

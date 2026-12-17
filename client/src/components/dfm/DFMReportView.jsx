@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Info, ShieldAlert } from 'lucide-react';
 import { StatusBadge } from '../common/UIPrimitives';
+import { DfmScoreGauge } from '../common/EngineeringCharts';
 
 export function DFMReportView({ analysis, onProcessSwitch, availableProcesses = [] }) {
   if (!analysis) return null;
@@ -13,17 +14,20 @@ export function DFMReportView({ analysis, onProcessSwitch, availableProcesses = 
     <div className="space-y-4">
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-wider font-medium text-slate-500 dark:text-slate-400">
-              Design for Manufacturability (DFM) Report
-            </p>
-            <div className="flex items-center gap-3 mt-1.5">
-              <span className={`text-3xl font-bold font-tech ${scoreColor}`}>{score}/100</span>
-              <StatusBadge status={analysis.overallStatus} />
+          <div className="flex items-center gap-4">
+            <DfmScoreGauge score={score} />
+            <div>
+              <p className="text-xs uppercase tracking-wider font-medium text-slate-500 dark:text-slate-400">
+                Design for Manufacturability (DFM) Report
+              </p>
+              <div className="flex items-center gap-3 mt-1">
+                <span className={`text-2xl font-bold font-tech ${scoreColor}`}>{score}/100</span>
+                <StatusBadge status={analysis.overallStatus} />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Evaluated {analysis.evaluatedCheckCount ?? 0} of {analysis.totalCheckCount ?? analysis.checks?.length ?? 0} rule checks deterministically from extracted geometry.
+              </p>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Evaluated {analysis.evaluatedCheckCount ?? 0} of {analysis.totalCheckCount ?? analysis.checks?.length ?? 0} rule checks deterministically from extracted geometry.
-            </p>
           </div>
 
           {availableProcesses.length > 0 && onProcessSwitch && (

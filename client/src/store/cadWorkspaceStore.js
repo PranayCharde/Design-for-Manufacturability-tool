@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 export const useCadWorkspaceStore = create((set) => ({
+  rawFile: null, // In-memory File reference for private upload upon quote submission
   fileMeta: null, // { name, size, format, formatCategory, units }
   meshBuffers: null, // { positions, normals, indices, edgePositions, partsMetadata }
   geometrySummary: null,
@@ -14,6 +15,7 @@ export const useCadWorkspaceStore = create((set) => ({
   setWorkspaceData: (patch) => set((s) => ({ ...s, ...patch })),
   resetWorkspace: () =>
     set({
+      rawFile: null,
       fileMeta: null,
       meshBuffers: null,
       geometrySummary: null,
@@ -23,4 +25,3 @@ export const useCadWorkspaceStore = create((set) => ({
       finishingCode: '',
     }),
 }));
-

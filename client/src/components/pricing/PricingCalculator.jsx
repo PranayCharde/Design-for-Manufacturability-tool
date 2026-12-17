@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calculator, Clock, Info, Layers, Scale } from 'lucide-react';
 import { formatInr, formatNumber } from '../../utils/formatters';
+import { CostStackedBar } from '../common/EngineeringCharts';
 
 export function PricingCalculator({ pricingResult, loading, quantity, onQuantityChange }) {
   if (loading) {
@@ -128,8 +129,9 @@ export function PricingCalculator({ pricingResult, loading, quantity, onQuantity
       </div>
 
       {/* Cost Breakdown */}
-      <div className="p-5">
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+      <div className="p-5 space-y-4">
+        <CostStackedBar breakdown={b} />
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           Detailed Cost Breakdown ({process?.name})
         </h4>
         <dl className="space-y-2">

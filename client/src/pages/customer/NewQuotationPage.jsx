@@ -23,6 +23,7 @@ export function NewQuotationPage() {
   const navigate = useNavigate();
   const { processFile, processing, progress } = useCadProcessor();
   const {
+    rawFile,
     fileMeta,
     meshBuffers,
     geometrySummary,
@@ -111,6 +112,15 @@ export function NewQuotationPage() {
     }
     setSubmittingQuote(true);
     try {
+      // Upload source CAD binary privately to server storage on quote submission/draft
+      if (rawFile && !savedCadModel.storageKey) {
+        const buf = await rawFile.arrayBuffer();
+        const uploaded = await api.uploadRaw(`/cad/${savedCadModel._id}/file`, buf);
+        setWorkspaceData({
+          savedCadModel: { ...savedCadModel, storageKey: uploaded.storageKey },
+        });
+      }
+
       const { quotation } = await api.post('/quotes', {
         cadModelId: savedCadModel._id,
         analysisId: latestAnalysis?._id || null,
@@ -173,125 +183,135 @@ export function NewQuotationPage() {
           </div>
         )}
 
-        {/* Step 3: Process, Material, Finishing Selection & Live Pricing */}
-        {geometrySummary && (
-          <div className="grid lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 space-y-4">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+        {/* Step 3: Process, Material, Finishing Selection & Live Pricing (always visible so users can pre-select material & process) */}
+        <div className="grid lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 space-y-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                   2. Manufacturing Specification
                 </h2>
+                <Link to="/app/materials" className="text-[11px] font-semibold text-blue-600 hover:underline">
+                  Browse Materials
+                </Link>
+              </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Manufacturing Process
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {processes.map((proc) => (
-                      <button
-                        key={proc._id}
-                        type="button"
-                        onClick={() => handleProcessChange(proc.code)}
-                        className={`p-2.5 rounded-lg border text-left transition-all ${
-                          selectedProcessCode === proc.code
-                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-600'
-                            : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="text-xs font-semibold text-slate-900 dark:text-white">{proc.name}</div>
-                        <div className="text-[11px] font-tech text-slate-500 dark:text-slate-400">
-                          {proc.constraints?.toleranceMm} · {proc.estimatedLeadTimeDays}d
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Manufacturing Process
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {processes.map((proc) => (
+                    <button
+                      key={proc._id}
+                      type="button"
+                      onClick={() => handleProcessChange(proc.code)}
+                      className={`p-2.5 rounded-lg border text-left transition-all ${
+                        selectedProcessCode === proc.code
+                          ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-600'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold text-slate-900 dark:text-white">{proc.name}</div>
+                      <div className="text-[11px] font-tech text-slate-500 dark:text-slate-400">
+                        {proc.constraints?.toleranceMm} · {proc.estimatedLeadTimeDays}d
+                      </div>
+                    </button>
+                  ))}
                 </div>
+              </div>
 
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="mat-select">
+                  Engineering Material
+                </label>
+                <select
+                  id="mat-select"
+                  value={selectedMaterialId}
+                  onChange={(e) => setWorkspaceData({ selectedMaterialId: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-900 dark:text-white"
+                >
+                  {materials.length === 0 && <option value="">Loading materials...</option>}
+                  {materials.map((m) => (
+                    <option key={m._id} value={m._id}>
+                      {m.name} ({m.category}) — ₹{m.pricePerKgInr}/kg {m.isDemoRate ? '[Demo]' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedProcess?.finishingOptions?.length > 0 && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="mat-select">
-                    Engineering Material
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="finish-select">
+                    Surface Finishing
                   </label>
                   <select
-                    id="mat-select"
-                    value={selectedMaterialId}
-                    onChange={(e) => setWorkspaceData({ selectedMaterialId: e.target.value })}
+                    id="finish-select"
+                    value={finishingCode}
+                    onChange={(e) => setWorkspaceData({ finishingCode: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-900 dark:text-white"
                   >
-                    {materials.map((m) => (
-                      <option key={m._id} value={m._id}>
-                        {m.name} ({m.category}) — ₹{m.pricePerKgInr}/kg {m.isDemoRate ? '[Demo]' : ''}
+                    <option value="">Standard / As Processed</option>
+                    {selectedProcess.finishingOptions.map((f) => (
+                      <option key={f.code} value={f.code}>
+                        {f.name} (+₹{f.baseCostInr} + ₹{f.ratePerCm2Inr}/cm²)
                       </option>
                     ))}
                   </select>
                 </div>
+              )}
 
-                {selectedProcess?.finishingOptions?.length > 0 && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="finish-select">
-                      Surface Finishing
-                    </label>
-                    <select
-                      id="finish-select"
-                      value={finishingCode}
-                      onChange={(e) => setWorkspaceData({ finishingCode: e.target.value })}
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-900 dark:text-white"
-                    >
-                      <option value="">Standard / As Processed</option>
-                      {selectedProcess.finishingOptions.map((f) => (
-                        <option key={f.code} value={f.code}>
-                          {f.name} (+₹{f.baseCostInr} + ₹{f.ratePerCm2Inr}/cm²)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="quote-notes">
+                  Tolerance / Inspection Notes (Optional)
+                </label>
+                <textarea
+                  id="quote-notes"
+                  rows={3}
+                  value={customerNotes}
+                  onChange={(e) => setCustomerNotes(e.target.value)}
+                  placeholder="Specify critical threads, GD&T tolerances, or material certificates..."
+                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                />
+              </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5" htmlFor="quote-notes">
-                    Tolerance / Inspection Notes (Optional)
-                  </label>
-                  <textarea
-                    id="quote-notes"
-                    rows={3}
-                    value={customerNotes}
-                    onChange={(e) => setCustomerNotes(e.target.value)}
-                    placeholder="Specify critical threads, GD&T tolerances, or material certificates..."
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
+              {!geometrySummary && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  Upload or load a sample CAD file in Step 1 to calculate pricing and submit a quote.
+                </p>
+              )}
 
-                <div className="flex items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    disabled={submittingQuote || pricingLoading}
-                    onClick={() => handleCreateQuote('Submitted')}
-                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white py-2.5 px-4 text-xs font-semibold transition-colors disabled:opacity-60"
-                  >
-                    {submittingQuote ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                    Submit Quotation Request
-                  </button>
-                  <button
-                    type="button"
-                    disabled={submittingQuote || pricingLoading}
-                    onClick={() => handleCreateQuote('Draft')}
-                    className="rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    Save Draft
-                  </button>
-                </div>
+              <div className="flex items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  disabled={!geometrySummary || submittingQuote || pricingLoading}
+                  onClick={() => handleCreateQuote('Submitted')}
+                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] hover:bg-blue-700 text-white py-2.5 px-4 text-xs font-semibold transition-colors disabled:opacity-50"
+                >
+                  {submittingQuote ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  Submit Quotation Request
+                </button>
+                <button
+                  type="button"
+                  disabled={!geometrySummary || submittingQuote || pricingLoading}
+                  onClick={() => handleCreateQuote('Draft')}
+                  className="rounded-lg border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                >
+                  Save Draft
+                </button>
               </div>
             </div>
-
-            <div className="lg:col-span-7">
-              <PricingCalculator
-                pricingResult={pricingResult}
-                loading={pricingLoading}
-                quantity={quantity}
-                onQuantityChange={(q) => setWorkspaceData({ quantity: q })}
-              />
-            </div>
           </div>
-        )}
+
+          <div className="lg:col-span-7">
+            <PricingCalculator
+              pricingResult={pricingResult}
+              loading={pricingLoading}
+              quantity={quantity}
+              onQuantityChange={(q) => setWorkspaceData({ quantity: q })}
+            />
+          </div>
+        </div>
 
         {/* Step 4: DFM Analysis Report */}
         {latestAnalysis && (

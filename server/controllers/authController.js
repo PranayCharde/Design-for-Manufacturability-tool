@@ -159,3 +159,32 @@ export async function updateProfile(req, res, next) {
   }
 }
 
+export async function changePassword(req, res, next) {
+  try {
+    const currentPassword = String(req.body.currentPassword || '');
+    const newPassword = String(req.body.newPassword || '');
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+    }
+    const user = await User.findById(req.user._id).select('+passwordHash');
+    if (!user || !(await user.comparePassword(currentPassword))) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+    user.passwordHash = await User.hashPassword(newPassword);
+    await user.save();
+
+    await logActivity({
+      actorId: user._id,
+      actorRole: user.role,
+      action: 'auth.change_password',
+      resourceType: 'User',
+      resourceId: user._id,
+      ipAddress: req.ip,
+    });
+
+    return res.json({ message: 'Password updated successfully.' });
+  } catch (err) {
+    next(err);
+  }
+}
+

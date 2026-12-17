@@ -84,6 +84,25 @@ describe('MachineX CAD Backend API', () => {
     expect(saveRes.status).toBe(201);
     const cadModelId = saveRes.body.cadModel._id;
 
+    // Upload private CAD binary
+    const sampleStepBuf = Buffer.from('ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;\n');
+    const uploadRes = await agent
+      .post(`/api/v1/cad/${cadModelId}/file`)
+      .set('Content-Type', 'application/octet-stream')
+      .send(sampleStepBuf);
+    expect(uploadRes.status).toBe(200);
+    expect(uploadRes.body.storageKey).toMatch(/\.step$/);
+
+    // Manufacturer can download the stored CAD file
+    const mfgAgent = request.agent(app);
+    await mfgAgent.post('/api/v1/auth/login').send({
+      email: 'manufacturer@machinex.in',
+      password: 'Demo@1234',
+    });
+    const dlRes = await mfgAgent.get(`/api/v1/cad/${cadModelId}/file`);
+    expect(dlRes.status).toBe(200);
+    expect(dlRes.body.toString('utf8')).toContain('ISO-10303-21;');
+
     const matRes = await agent.get('/api/v1/materials');
     const procRes = await agent.get('/api/v1/processes');
     const materialId = matRes.body.materials[0]._id;

@@ -104,6 +104,7 @@ export function useCadProcessor() {
         }
 
         setWorkspaceData({
+          rawFile: file,
           fileMeta: {
             name: file.name,
             size: file.size,
