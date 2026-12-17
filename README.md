@@ -68,8 +68,15 @@ Password for all demo accounts: `Demo@1234`
 npm test
 ```
 
-## Production Deployment Notes
-1. Set strong `JWT_SECRET`, `NODE_ENV=production`, `CLIENT_ORIGIN`, and `MONGODB_URI` in `server/.env`.
-2. Build client static assets via `npm run build` (`client/dist/`) and serve via Nginx or CDN with `/api` proxied to the Node Express server (`npm --prefix server start`).
-3. Ensure `client/public/wasm/occt-import-js.wasm` and `occt-import-js.js` are served with `application/wasm` and `application/javascript` MIME types.
+## Production Deployment (Railway)
+1. Push the `machinex-cad/` directory (or set **Root Directory** to `machinex-cad` in Railway Service Settings).
+2. Railway automatically uses [railway.json](railway.json) (or [Dockerfile](Dockerfile)) to build `shared`, `server`, and `client/dist`, and start Express serving both `/api/v1/*` and the Vite React SPA on a single URL.
+3. Attach a **MongoDB** service in Railway (auto-sets `MONGO_URL`) or set `MONGODB_URI` to MongoDB Atlas.
+4. Set required Railway environment variables:
+   - `NODE_ENV=production`
+   - `JWT_SECRET=<random-32+-char-secret>`
+   - `CLIENT_ORIGIN=https://<your-railway-domain>.up.railway.app`
+   - `SERVE_CLIENT=true`
+   - `SEED_DEMO_USERS=false` (set `true` only if you want demo accounts seeded)
+5. Railway healthcheck runs against `GET /api/v1/health`.
 

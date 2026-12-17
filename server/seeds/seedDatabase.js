@@ -1,4 +1,5 @@
 import { connectDatabase } from '../config/db.js';
+import { env } from '../config/env.js';
 import { User } from '../models/User.js';
 import { Company } from '../models/Company.js';
 import { Material } from '../models/Material.js';
@@ -32,9 +33,10 @@ export async function ensureSeedData() {
     await PricingConfiguration.create({ scope: 'global' });
   }
 
-  // Seed demo users if none exist
+  // Seed demo users only in non-production or when explicitly enabled via SEED_DEMO_USERS=true
+  const allowDemoUsers = env.nodeEnv !== 'production' || env.seedDemoUsers;
   const usersCount = await User.countDocuments();
-  if (usersCount === 0) {
+  if (allowDemoUsers && usersCount === 0) {
     const passHash = await User.hashPassword('Demo@1234');
     const admin = await User.create({
       name: 'Platform Admin',

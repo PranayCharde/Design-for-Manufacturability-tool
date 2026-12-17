@@ -15,8 +15,8 @@ export function signAuthToken(user) {
 export function setAuthCookie(res, token) {
   res.cookie(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.nodeEnv === 'production',
+    sameSite: env.crossSiteCookies ? 'none' : 'lax',
+    secure: env.nodeEnv === 'production' || env.crossSiteCookies,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
   });
@@ -25,8 +25,8 @@ export function setAuthCookie(res, token) {
 export function clearAuthCookie(res) {
   res.clearCookie(AUTH_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: env.nodeEnv === 'production',
+    sameSite: env.crossSiteCookies ? 'none' : 'lax',
+    secure: env.nodeEnv === 'production' || env.crossSiteCookies,
     path: '/',
   });
 }

@@ -97,35 +97,37 @@ export function LoginPage() {
             </button>
           </form>
 
-          {/* Quick Demo Accounts */}
-          <div className="mt-6 pt-5 border-t border-slate-200">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              Quick Demo Credentials (Password: Demo@1234)
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => fillDemo('customer@machinex.in')}
-                className="px-2 py-1.5 rounded-md border border-slate-200 hover:border-blue-500 text-xs font-medium text-slate-700"
-              >
-                Customer
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('manufacturer@machinex.in')}
-                className="px-2 py-1.5 rounded-md border border-slate-200 hover:border-blue-500 text-xs font-medium text-slate-700"
-              >
-                Manufacturer
-              </button>
-              <button
-                type="button"
-                onClick={() => fillDemo('admin@machinex.in')}
-                className="px-2 py-1.5 rounded-md border border-slate-200 hover:border-blue-500 text-xs font-medium text-slate-700"
-              >
-                Admin
-              </button>
+          {/* Quick Demo Accounts (hidden in production unless VITE_SHOW_DEMO_LOGIN=true) */}
+          {(import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGIN === 'true') && (
+            <div className="mt-6 pt-5 border-t border-slate-200">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                Quick Demo Credentials (Password: Demo@1234)
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => fillDemo('customer@machinex.in')}
+                  className="px-2 py-1.5 rounded-md border border-slate-200 hover:border-blue-500 text-xs font-medium text-slate-700"
+                >
+                  Customer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fillDemo('manufacturer@machinex.in')}
+                  className="px-2 py-1.5 rounded-md border border-slate-200 hover:border-blue-500 text-xs font-medium text-slate-700"
+                >
+                  Manufacturer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fillDemo('admin@machinex.in')}
+                  className="px-2 py-1.5 rounded-md border border-slate-200 hover:border-blue-500 text-xs font-medium text-slate-700"
+                >
+                  Admin
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <p className="mt-6 text-center text-xs text-slate-500">
             New to MachineX CAD?{' '}

@@ -16,14 +16,11 @@ let occtInstancePromise = null;
 async function getOcctInstance() {
   if (!occtInstancePromise) {
     occtInstancePromise = (async () => {
-      const resp = await fetch('/wasm/occt-import-js.js');
-      if (!resp.ok) {
-        throw new Error('Failed to fetch OpenCascade WebAssembly loader.');
-      }
-      const code = await resp.text();
-      const factory = new Function(`${code}; return occtimportjs;`)();
+      const occtModuleUrl = `${self.location.origin}/wasm/occt-import-js-esm.js`;
+      const mod = await import(/* @vite-ignore */ occtModuleUrl);
+      const factory = mod.default;
       return factory({
-        locateFile: (file) => `/wasm/${file}`,
+        locateFile: (file) => `${self.location.origin}/wasm/${file}`,
       });
     })();
   }

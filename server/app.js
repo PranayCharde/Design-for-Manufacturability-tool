@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -14,10 +17,31 @@ import quotationRoutes from './routes/quotationRoutes.js';
 import manufacturerRoutes from './routes/manufacturerRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  // Required behind Railway / Nginx / Cloudflare reverse proxies for rate limiting & secure cookies
+  app.set('trust proxy', 1);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+          workerSrc: ["'self'", 'blob:'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          connectSrc: ["'self'", 'blob:', 'data:', ...env.clientOrigin.split(',').map((s) => s.trim())],
+        },
+      },
+    })
+  );
+
   app.use(
     cors({
       origin: env.clientOrigin.split(',').map((s) => s.trim()),
@@ -25,7 +49,7 @@ export function createApp() {
     })
   );
   if (env.nodeEnv !== 'test') {
-    app.use(morgan('dev'));
+    app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
   }
   app.use(express.json({ limit: '5mb' }));
   app.use(cookieParser());
@@ -50,11 +74,32 @@ export function createApp() {
   app.use('/api/v1/manufacturer', manufacturerRoutes);
   app.use('/api/v1/admin', adminRoutes);
 
-  app.use((_req, res) => {
+  app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API route not found.' });
   });
+
+  // Optionally serve the built Vite SPA in production (single-service Railway deploy)
+  const clientDistDir = path.resolve(__dirname, '../client/dist');
+  const clientIndexHtml = path.join(clientDistDir, 'index.html');
+  if (env.serveClient && fs.existsSync(clientIndexHtml)) {
+    app.use(
+      express.static(clientDistDir, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.wasm')) {
+            res.setHeader('Content-Type', 'application/wasm');
+          }
+        },
+      })
+    );
+    app.get('*', (_req, res) => {
+      res.sendFile(clientIndexHtml);
+    });
+  } else {
+    app.use((_req, res) => {
+      res.status(404).json({ error: 'Route not found.' });
+    });
+  }
 
   app.use(errorHandler);
   return app;
 }
-
