@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { ensureSeedData } from './seeds/seedDatabase.js';
 
 async function start() {
+  console.log(`[Boot] Starting MachineX CAD API in ${env.nodeEnv} mode on port ${env.port}...`);
   await connectDatabase();
   await ensureSeedData();
 
@@ -14,6 +15,6 @@ async function start() {
 }
 
 start().catch((err) => {
-  console.error('Failed to start server:', err);
+  console.error('[Boot Error] Failed to start server:', err?.message || err);
   process.exit(1);
 });
