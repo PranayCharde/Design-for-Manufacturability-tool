@@ -26,6 +26,9 @@ export const env = {
   serveClient: process.env.SERVE_CLIENT !== 'false',
   crossSiteCookies: process.env.CROSS_SITE_COOKIES === 'true',
   seedDemoUsers: process.env.SEED_DEMO_USERS === 'true',
+  supabaseUrl: (process.env.SUPABASE_URL || '').replace(/\/+$/, ''),
+  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+  supabaseStorageBucket: process.env.SUPABASE_STORAGE_BUCKET || 'cad-files',
   maxUploadBytes: Number(process.env.MAX_UPLOAD_MB || 50) * 1024 * 1024,
 };
 

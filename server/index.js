@@ -5,6 +5,13 @@ import { ensureSeedData } from './seeds/seedDatabase.js';
 
 async function start() {
   console.log(`[Boot] Starting MachineX CAD API in ${env.nodeEnv} mode on port ${env.port}...`);
+  console.log(
+    `[Storage] Using ${
+      env.supabaseUrl && env.supabaseServiceRoleKey
+        ? `Supabase Storage bucket "${env.supabaseStorageBucket}"`
+        : 'local disk storage (server/storage/cad)'
+    }`
+  );
   await connectDatabase();
   await ensureSeedData();
 
